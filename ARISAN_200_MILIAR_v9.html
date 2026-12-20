@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARISAN 200 MILIAR — Sistem Manajemen Arisan Modern</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            emerald: {
+              50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7',
+              400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857',
+              800: '#065f46', 900: '#064e3b', 950: '#022c22',
+            },
+            gold: {
+              50: '#fffbeb', 100: '#fef3c7', 200: '#fde68a', 300: '#fcd34d',
+              400: '#fbbf24', 500: '#f59e0b', 600: '#d97706', 700: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .emerald-gradient { background: linear-gradient(135deg, #064e3b 0%, #047857 60%, #059669 100%); }
+    .gold-gradient { background: linear-gradient(135deg, #d97706 0%, #f59e0b 55%, #fbbf24 100%); }
+    .card-shadow { box-shadow: 0 4px 20px -2px rgba(6, 78, 59, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in { animation: fadeIn 0.25s ease-out forwards; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+      .card-shadow { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none no-print"></div>
+
+  <!-- Confirm Modal (Menggantikan alert/confirm bawaan browser) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-fade-in">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+        </div>
+        <div class="flex-1">
+          <h3 id="confirm-title" class="text-base font-bold text-slate-900">Konfirmasi</h3>
+          <p id="confirm-message" class="text-sm text-slate-600 mt-1"></p>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end gap-2">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Proof Preview Modal -->
+  <div id="proof-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/75 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div class="emerald-gradient text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base" id="proof-modal-title">Bukti Transfer</h3>
+          <p class="text-xs text-emerald-100" id="proof-modal-subtitle">-</p>
+        </div>
+        <button onclick="closeProofModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition">✕</button>
+      </div>
+      <div class="p-5">
+        <div class="bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center min-h-[200px] max-h-[55vh]">
+          <img id="proof-modal-img" src="" alt="Bukti Transfer" class="max-h-[53vh] w-auto object-contain" />
+        </div>
+        <div id="proof-modal-meta" class="mt-4 text-xs text-slate-600 bg-emerald-50/70 border border-emerald-100 rounded-xl p-3 space-y-1"></div>
+        <div id="proof-modal-actions" class="mt-4 flex flex-wrap gap-2 justify-end"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Record / Edit Payment Modal -->
+  <div id="payment-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div class="emerald-gradient text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Catat / Ubah Pembayaran</h3>
+          <p class="text-xs text-emerald-100" id="pm-subtitle">Periode 1</p>
+        </div>
+        <button onclick="closePaymentModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition">✕</button>
+      </div>
+      <form id="payment-form" class="p-5 space-y-4">
+        <input type="hidden" id="pm-member" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Anggota</label>
+          <input type="text" id="pm-member-display" readonly class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm font-bold text-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Metode</label>
+            <select id="pm-method" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+              <option value="Tunai">Tunai</option>
+              <option value="Transfer">Transfer</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+            <select id="pm-status" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-emerald-500 outline-none">
+              <option value="Lunas">Lunas</option>
+              <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+              <option value="Belum Bayar">Belum Bayar</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal (Rp)</label>
+          <input type="number" id="pm-amount" min="0" step="1000" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:ring-2 focus:ring-emerald-500 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan (opsional)</label>
+          <textarea id="pm-note" rows="2" placeholder="Contoh: Titip tunai / transfer m-banking" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+        </div>
+        <div class="flex justify-between items-center pt-2">
+          <button type="button" onclick="resetSinglePayment()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">Reset</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closePaymentModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 shadow transition">Simpan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Add/Edit Bank Account Modal -->
+  <div id="bank-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div class="emerald-gradient text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base" id="bank-modal-title">Edit Rekening Bendahara Arisan</h3>
+          <p class="text-xs text-emerald-100">Rekening / E-Wallet Tujuan Transfer</p>
+        </div>
+        <button onclick="closeBankModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition">✕</button>
+      </div>
+      <form id="bank-form" class="p-5 space-y-4">
+        <input type="hidden" id="bm-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Bank / E-Wallet <span class="text-rose-500">*</span></label>
+          <input type="text" id="bm-bank" required placeholder="Contoh: BRI, BCA, Mandiri, DANA, OVO" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:ring-2 focus:ring-emerald-600 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nomor Rekening / No. HP E-Wallet <span class="text-rose-500">*</span></label>
+          <input type="text" id="bm-number" required placeholder="Contoh: 1234 5678 9012 345" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono font-bold focus:ring-2 focus:ring-emerald-600 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Atas Nama Bendahara / Pemilik <span class="text-rose-500">*</span></label>
+          <input type="text" id="bm-holder" required placeholder="Contoh: Bendahara Arisan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:ring-2 focus:ring-emerald-600 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Instruksi Transfer (opsional)</label>
+          <textarea id="bm-note" rows="2" placeholder="Contoh: Cantumkan nama anggota di berita transfer." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"></textarea>
+        </div>
+        <div class="flex flex-wrap gap-4 pt-1">
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="bm-active" checked class="w-4 h-4 rounded accent-emerald-700" />
+            Aktif (tampil ke anggota)
+          </label>
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input type="checkbox" id="bm-primary" class="w-4 h-4 rounded accent-amber-500" />
+            Jadikan Rekening Utama
+          </label>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeBankModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 shadow transition">Simpan Rekening</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  
+  <!-- Admin Add/Edit Winner Modal -->
+  <div id="winner-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div class="emerald-gradient text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base" id="winner-modal-title">Tambah Penerima Arisan</h3>
+          <p class="text-xs text-emerald-100">Catat anggota yang sudah dapat arisan</p>
+        </div>
+        <button onclick="closeWinnerModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition">✕</button>
+      </div>
+      <form id="winner-form" class="p-5 space-y-4">
+        <input type="hidden" id="wm-index" value="-1" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Anggota <span class="text-rose-500">*</span></label>
+          <select id="wm-member" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-emerald-600 outline-none"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Urutan Penerima ke- <span class="text-rose-500">*</span></label>
+            <input type="number" id="wm-period" min="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Terima</label>
+            <input type="date" id="wm-date" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Lokasi / Di Rumah Siapa (opsional)</label>
+          <input type="text" id="wm-location" placeholder="Contoh: Rumah Ibu Sayum" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan / Keterangan (opsional)</label>
+          <textarea id="wm-note" rows="2" placeholder="Contoh: Transfer ke rekening BRI / Tunai" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeWinnerModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 shadow transition">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Edit Penerima Periode (Sudah Dapat / Akan Dapat) Modal -->
+  <div id="period-recipient-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div class="emerald-gradient text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">Edit Atas Nama Penerima</h3>
+          <p class="text-xs text-emerald-100" id="prm-subtitle">Periode #1</p>
+        </div>
+        <button type="button" onclick="closePeriodRecipientModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition">✕</button>
+      </div>
+      <form id="period-recipient-form" class="p-5 space-y-4">
+        <input type="hidden" id="prm-period" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Atas Nama Penerima</label>
+          <select id="prm-member" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-emerald-600 outline-none"></select>
+          <p class="text-[11px] text-slate-400 mt-1">Pilih nama anggota, atau kosongkan untuk mengembalikan ke <em>Belum Ada Penerima</em>.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Status Penerima</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="prm-status" value="sudah" class="peer sr-only" />
+              <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 text-center transition">
+                <p class="text-xs font-bold text-emerald-900">Sudah Dapat</p>
+                <p class="text-[10px] text-slate-500">Masuk daftar pemenang</p>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="prm-status" value="akan" class="peer sr-only" checked />
+              <div class="p-2.5 rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 text-center transition">
+                <p class="text-xs font-bold text-amber-900">Akan Dapat</p>
+                <p class="text-[10px] text-slate-500">Rencana penerima</p>
+              </div>
+            </label>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal (opsional)</label>
+            <input type="date" id="prm-date" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Lokasi / Rumah (opsional)</label>
+            <input type="text" id="prm-location" placeholder="Rumah penerima" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan (opsional)</label>
+          <input type="text" id="prm-note" placeholder="Contoh: Penerima berikutnya" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+        </div>
+        <div class="flex justify-between items-center pt-2">
+          <button type="button" onclick="clearPeriodRecipient()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">Kosongkan</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closePeriodRecipientModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 shadow transition">Simpan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================== VIEW 1: DASHBOARD ANGGOTA (PUBLIK / DEFAULT) ======================== -->
+  <div id="view-public" class="min-h-screen flex flex-col">
+    <!-- Top Navbar Publik -->
+    <header class="emerald-gradient text-white shadow-md sticky top-0 z-30 no-print">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl gold-gradient text-emerald-950 flex items-center justify-center shadow shrink-0 font-extrabold">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v10M9.5 9.5a2.5 2.5 0 0 1 5 0c0 2-5 1.5-5 4a2.5 2.5 0 0 0 5 0"/></svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="font-extrabold text-base sm:text-lg leading-tight truncate brand-name">ARISAN 200 MILIAR</h1>
+            <p class="text-[11px] text-emerald-100 truncate">Dashboard Daftar Pembayaran Anggota</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button onclick="openMemberTransferView('', state.activePeriod)" class="px-3 py-2 rounded-xl bg-gold-400 hover:bg-gold-300 text-emerald-950 text-xs font-extrabold shadow transition">
+            Upload Bukti
+          </button>
+          <button onclick="openAdminOrLogin()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
+            Login Admin
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto w-full px-4 sm:px-6 py-6 flex-1 space-y-6 animate-fade-in">
+      <!-- Hero Progress Card -->
+      <div class="emerald-gradient text-white rounded-3xl p-5 sm:p-6 shadow-lg relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-gold-400/15 blur-2xl"></div>
+        <div class="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gold-400 text-emerald-950 text-[11px] font-extrabold uppercase tracking-wider" id="pub-period-badge">Penerima Arisan</span>
+            <h2 class="text-xl sm:text-2xl font-extrabold mt-2" id="pub-period-title">Belum Ada Penerima</h2>
+            <p class="text-xs text-emerald-100 mt-1" id="pub-period-meta">Iuran: Rp200.000 / anggota • Bulanan</p>
+          </div>
+          <div class="md:text-right">
+            <span class="text-[11px] text-emerald-200 font-semibold block">Total Dana Terkumpul (Lunas)</span>
+            <span class="text-2xl sm:text-3xl font-extrabold text-gold-300" id="pub-total-money">Rp0</span>
+            <span class="text-xs text-emerald-100 block mt-0.5" id="pub-target-money">dari target Rp3.000.000</span>
+          </div>
+        </div>
+        <!-- Progress Bar -->
+        <div class="relative mt-5">
+          <div class="flex justify-between text-xs font-semibold text-emerald-100 mb-1.5">
+            <span id="pub-progress-label">0 dari 15 anggota sudah lunas</span>
+            <span id="pub-progress-pct">0%</span>
+          </div>
+          <div class="w-full h-3 bg-emerald-950/40 rounded-full overflow-hidden">
+            <div id="pub-progress-bar" class="h-full gold-gradient rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mini Stats -->
+      <div class="grid grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 card-shadow border border-emerald-100 text-center">
+          <span class="text-[11px] font-semibold text-emerald-700 block">Sudah Lunas</span>
+          <span class="text-2xl font-extrabold text-emerald-700 mt-1 block" id="pub-stat-paid">0</span>
+        </div>
+        <div class="bg-white rounded-2xl p-4 card-shadow border border-amber-100 text-center">
+          <span class="text-[11px] font-semibold text-amber-700 block">Menunggu Verifikasi</span>
+          <span class="text-2xl font-extrabold text-amber-600 mt-1 block" id="pub-stat-pending">0</span>
+        </div>
+        <div class="bg-white rounded-2xl p-4 card-shadow border border-rose-100 text-center">
+          <span class="text-[11px] font-semibold text-rose-700 block">Belum Bayar</span>
+          <span class="text-2xl font-extrabold text-rose-600 mt-1 block" id="pub-stat-unpaid">15</span>
+        </div>
+      </div>
+
+      <!-- Info Grid: Jadwal Selanjutnya & Data Rekening -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Jadwal Penetapan Arisan Selanjutnya -->
+        <div class="bg-white rounded-3xl card-shadow border border-amber-200/80 p-5">
+          <div class="flex items-center gap-2.5 mb-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </div>
+            <div>
+              <h3 class="font-extrabold text-sm text-emerald-950">Jadwal Arisan Selanjutnya</h3>
+              <p class="text-[11px] text-slate-500">Penetapan resmi dari Admin</p>
+            </div>
+          </div>
+          <div class="space-y-2 text-sm bg-amber-50/60 border border-amber-100 rounded-2xl p-4">
+            <div class="flex justify-between gap-2"><span class="text-slate-500 text-xs">Tanggal & Jam</span><strong class="text-amber-800 text-xs text-right" id="pub-next-datetime">Belum ditetapkan</strong></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500 text-xs">Lokasi</span><strong class="text-slate-800 text-xs text-right" id="pub-next-location">-</strong></div>
+            <div class="flex justify-between gap-2"><span class="text-slate-500 text-xs">Tuan Rumah</span><strong class="text-emerald-800 text-xs text-right" id="pub-next-host">-</strong></div>
+            <p id="pub-next-note" class="text-[11px] text-amber-900 italic pt-2 border-t border-amber-200/70">Belum ada pengumuman tambahan.</p>
+          </div>
+        </div>
+
+        <!-- Info Rekening Tujuan Transfer (Tersinkronisasi dari Admin) -->
+        <div class="bg-white rounded-3xl card-shadow border border-emerald-200/80 p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 10h18M5 6l7-3 7 3M4 10v8M8 10v8M12 10v8M16 10v8M20 10v8M2 18h20"/></svg>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-sm text-emerald-950">Rekening Bendahara Arisan</h3>
+                <p class="text-[11px] text-slate-500">Transfer tepat sesuai nominal iuran</p>
+              </div>
+            </div>
+          </div>
+          <div id="pub-bank-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Tabel Daftar Anggota (Read-only untuk Anggota) -->
+      <div class="bg-white rounded-3xl card-shadow border border-slate-100 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-extrabold text-base text-slate-900">Daftar Pembayaran 15 Anggota</h3>
+            <p class="text-xs text-slate-500">Status diperbarui otomatis setelah Admin memverifikasi pembayaran.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="pub-search" oninput="renderPublicDashboard()" placeholder="Cari nama..." class="w-full sm:w-44 px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-emerald-600 outline-none" />
+            <select id="pub-filter" onchange="renderPublicDashboard()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white outline-none">
+              <option value="all">Semua Status</option>
+              <option value="Lunas">Sudah Bayar (Lunas)</option>
+              <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+              <option value="Belum Bayar">Belum Bayar</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                <th class="py-3 px-4 w-10">#</th>
+                <th class="py-3 px-4">Nama Anggota</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4">Metode</th>
+                <th class="py-3 px-4 hidden sm:table-cell">Waktu</th>
+                <th class="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="pub-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Daftar Sudah Dapat Arisan (Read-only, dikelola Admin) -->
+      <div class="bg-white rounded-3xl card-shadow border border-amber-200/80 overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-amber-100 bg-amber-50/40 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-extrabold text-base text-emerald-950">Daftar yang Sudah Dapat Arisan</h3>
+            <p class="text-xs text-slate-500">Data dikelola resmi oleh Admin.</p>
+          </div>
+          <span id="pub-winners-count" class="px-3 py-1 rounded-full bg-gold-400 text-emerald-950 text-xs font-extrabold">0 / 15 Sudah Dapat</span>
+        </div>
+        <div id="pub-winners-list" class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </main>
+
+    <footer class="py-5 text-center text-xs text-slate-400">
+      &copy; 2026 <span class="brand-name">ARISAN 200 MILIAR</span> — Data tersimpan lokal di browser ini.
+    </footer>
+  </div>
+
+  <!-- ======================== VIEW 2: LOGIN ADMIN ======================== -->
+  <div id="view-login" class="hidden min-h-screen items-center justify-center p-4 emerald-gradient relative overflow-hidden">
+    <div class="absolute -top-24 -left-24 w-72 h-72 rounded-full bg-gold-400/15 blur-3xl"></div>
+    <div class="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-emerald-400/20 blur-3xl"></div>
+
+    <div class="relative w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
+      <div class="emerald-gradient px-7 pt-8 pb-7 text-center text-white">
+        <div class="w-16 h-16 mx-auto rounded-2xl gold-gradient text-emerald-950 flex items-center justify-center shadow-lg mb-4">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight brand-name">ARISAN 200 MILIAR</h1>
+        <p class="text-emerald-100 text-sm mt-1">Login Admin & Bendahara</p>
+      </div>
+      <div class="p-7">
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Username Admin</label>
+            <input type="text" id="login-username" required autocomplete="username" placeholder="Masukkan username" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+            <div class="relative">
+              <input type="password" id="login-password" required autocomplete="current-password" placeholder="Masukkan password" class="w-full px-4 pr-12 py-3 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" />
+              <button type="button" onclick="togglePasswordVisibility('login-password')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold px-1">Lihat</button>
+            </div>
+          </div>
+          <p id="login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+          <button type="submit" class="w-full py-3 rounded-xl emerald-gradient text-white font-bold text-sm shadow-lg hover:opacity-95 transition">
+            Masuk sebagai Admin
+          </button>
+        </form>
+        <div class="mt-5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+          <span>User: <code class="font-bold bg-white px-1.5 py-0.5 rounded border border-amber-200">admin</code></span>
+          <span>Pass: <code class="font-bold bg-white px-1.5 py-0.5 rounded border border-amber-200">arisan2026</code></span>
+        </div>
+        <button type="button" onclick="showPublicView()" class="mt-4 w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
+          ← Kembali ke Dashboard Anggota
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== VIEW 3: FORM UPLOAD BUKTI TRANSFER ANGGOTA ======================== -->
+  <div id="view-member" class="hidden min-h-screen bg-slate-50 flex-col">
+    <header class="emerald-gradient text-white shadow-md">
+      <div class="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between gap-2">
+        <div>
+          <h1 class="font-extrabold text-base leading-tight brand-name">ARISAN 200 MILIAR</h1>
+          <p class="text-xs text-emerald-100">Form Pembayaran & Upload Bukti Transfer</p>
+        </div>
+        <button onclick="backFromMemberView()" class="text-xs font-semibold bg-white/15 hover:bg-white/25 px-3 py-2 rounded-xl transition">
+          ← Kembali
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-2xl mx-auto w-full px-4 py-6 flex-1">
+      <div id="member-form-card" class="bg-white rounded-3xl card-shadow border border-slate-100 overflow-hidden animate-fade-in">
+        <div class="bg-emerald-50 border-b border-emerald-100 px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Setoran Aktif</span>
+            <h2 class="text-lg font-extrabold text-emerald-950" id="mf-period-title">Belum Ada Penerima</h2>
+            <p class="text-[11px] text-emerald-700 font-medium" id="mf-period-dates"></p>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] font-semibold text-slate-500 block">Nominal Iuran</span>
+            <span class="text-lg font-extrabold text-amber-600" id="mf-amount-display">Rp200.000</span>
+          </div>
+        </div>
+
+        <!-- Daftar Rekening Aktif (Sinkron dari Admin) -->
+        <div class="mx-5 mt-5 space-y-2">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rekening / E-Wallet Bendahara Arisan</p>
+          <div id="mf-bank-list" class="space-y-2"></div>
+        </div>
+
+        <form id="member-transfer-form" class="p-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Anggota <span class="text-rose-500">*</span></label>
+              <select id="mf-member-select" required class="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-emerald-600 outline-none"></select>
+              <p id="mf-member-locked-note" class="hidden text-[11px] text-emerald-700 font-medium mt-1">✓ Terisi otomatis dari link anggota</p>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nama Penerima Arisan</label>
+              <select id="mf-period-input" required class="w-full px-3.5 py-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-emerald-600 outline-none"></select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Metode Pembayaran</label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="cursor-pointer">
+                <input type="radio" name="mf-method" value="Transfer" checked class="peer sr-only" onchange="toggleMemberUploadSection()" />
+                <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 text-center transition">
+                  <p class="text-sm font-bold text-slate-800">Transfer</p>
+                  <p class="text-[11px] text-slate-500">Upload bukti foto</p>
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="mf-method" value="Tunai" class="peer sr-only" onchange="toggleMemberUploadSection()" />
+                <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 text-center transition">
+                  <p class="text-sm font-bold text-slate-800">Tunai</p>
+                  <p class="text-[11px] text-slate-500">Konfirmasi bayar langsung</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Nominal Dibayar (Rp)</label>
+            <input type="number" id="mf-amount-input" min="1000" step="1000" required class="w-full px-3.5 py-3 rounded-xl border border-slate-200 text-sm font-bold focus:ring-2 focus:ring-emerald-600 outline-none" />
+          </div>
+
+          <div id="mf-upload-section">
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Upload Bukti Transfer (JPG/PNG/WebP) <span class="text-rose-500">*</span></label>
+            <label for="mf-file-input" class="block border-2 border-dashed border-emerald-300 bg-emerald-50/40 hover:bg-emerald-50 rounded-2xl p-5 text-center cursor-pointer transition">
+              <input type="file" id="mf-file-input" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleProofFileChange(event)" />
+              <div id="mf-upload-placeholder">
+                <p class="text-sm font-bold text-emerald-900">Klik untuk pilih foto bukti transfer</p>
+                <p class="text-xs text-slate-500 mt-1">Gambar dikompresi otomatis agar ringan disimpan</p>
+              </div>
+              <div id="mf-upload-preview-wrap" class="hidden">
+                <img id="mf-upload-preview" src="" alt="Preview bukti" class="max-h-56 mx-auto rounded-xl shadow object-contain" />
+                <p class="text-xs font-semibold text-emerald-700 mt-2">Klik untuk ganti foto</p>
+              </div>
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1.5">Catatan (opsional)</label>
+            <textarea id="mf-note" rows="2" placeholder="Contoh: Transfer dari BCA a.n. Budi" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 outline-none"></textarea>
+          </div>
+
+          <button type="submit" id="mf-submit-btn" class="w-full py-3.5 rounded-xl emerald-gradient text-white font-bold text-sm shadow-lg hover:opacity-95 transition">
+            Kirim Bukti Transfer
+          </button>
+        </form>
+      </div>
+
+      <div id="member-success-card" class="hidden bg-white rounded-3xl card-shadow border border-emerald-100 p-7 text-center animate-fade-in">
+        <div class="w-16 h-16 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl font-bold mb-4">✓</div>
+        <h2 class="text-xl font-extrabold text-emerald-950">Konfirmasi Terkirim!</h2>
+        <p class="text-sm text-slate-600 mt-1">Data masuk ke <strong>Dashboard Admin</strong> dengan status <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">Menunggu Verifikasi</span>.</p>
+        <div id="member-receipt-details" class="mt-5 text-left bg-slate-50 border border-slate-200 rounded-2xl p-4 text-sm space-y-2"></div>
+        <div class="mt-6 flex flex-col sm:flex-row gap-2 justify-center">
+          <button onclick="openMemberTransferView('', state.activePeriod)" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm transition">Kirim Setoran Lain</button>
+          <button onclick="showPublicView()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Lihat Dashboard Anggota</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ======================== VIEW 4: DASHBOARD ADMIN ======================== -->
+  <div id="view-admin" class="hidden min-h-screen flex-col">
+    <header class="emerald-gradient text-white shadow-md sticky top-0 z-30 no-print">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-base sm:text-lg leading-tight truncate brand-name">ARISAN 200 MILIAR</h1>
+          <p class="text-[11px] text-emerald-100">Panel Admin • <strong id="admin-header-period">Belum Ada Penerima</strong></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="showPublicView()" class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-gold-400 hover:bg-gold-300 text-emerald-950 text-xs font-extrabold shadow transition">
+            Dashboard Anggota
+          </button>
+          <button onclick="handleLogout()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">Logout</button>
+        </div>
+      </div>
+
+      <nav class="bg-emerald-950/30 border-t border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex overflow-x-auto no-scrollbar gap-1">
+          <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-tab px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition flex items-center gap-2">
+            Ringkasan & Verifikasi
+            <span id="nav-pending-badge" class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-emerald-950 text-[10px] font-extrabold">0</span>
+          </button>
+          <button data-tab="links" onclick="switchTab('links')" class="nav-tab px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
+            Anggota & Link Transfer
+          </button>
+          <button data-tab="banks" onclick="switchTab('banks')" class="nav-tab px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
+            Edit Rekening Bendahara
+          </button>
+          <button data-tab="winners" onclick="switchTab('winners')" class="nav-tab px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition flex items-center gap-1.5">
+            Sudah Dapat Arisan
+            <span id="nav-winners-badge" class="px-1.5 py-0.5 rounded-full bg-gold-400 text-emerald-950 text-[10px] font-extrabold">0</span>
+          </button>
+          <button data-tab="draw" onclick="switchTab('draw')" class="nav-tab px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
+            Kocok Arisan
+          </button>
+          <button data-tab="settings" onclick="switchTab('settings')" class="nav-tab px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap border-b-2 transition">
+            Pengaturan
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex-1">
+      <!-- TAB: DASHBOARD & VERIFIKASI -->
+      <section id="tab-dashboard" class="tab-panel space-y-6 animate-fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex items-center gap-2 flex-wrap">
+            <select id="period-select" onchange="changeActivePeriod(this.value)" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-emerald-900 shadow-sm outline-none"></select>
+            <button type="button" onclick="openPeriodRecipientModal()" class="px-3 py-2 rounded-xl bg-gold-400 hover:bg-gold-300 text-emerald-950 text-xs font-extrabold shadow-sm transition">✎ Edit Penerima</button>
+            <button type="button" onclick="addNewPeriod()" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold transition">+ Periode Baru</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="switchTab('banks')" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold shadow-sm transition">Edit Rekening Bendahara</button>
+            <button onclick="exportCSV()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 text-emerald-800 text-xs font-bold shadow-sm transition">Ekspor CSV</button>
+            <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-bold shadow-sm transition">Cetak</button>
+          </div>
+        </div>
+
+        <div id="pending-alert" class="hidden rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div>
+            <h3 class="text-sm font-bold text-amber-950" id="pending-alert-text">Ada bukti transfer menunggu verifikasi</h3>
+            <p class="text-xs text-amber-800">Segera periksa foto bukti transfer anggota.</p>
+          </div>
+          <button onclick="filterByPending()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow transition">Lihat Sekarang</button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+            <span class="text-xs font-semibold text-slate-500">Total Anggota</span>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1" id="stat-total-members">15</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-emerald-100">
+            <span class="text-xs font-semibold text-emerald-700">Sudah Lunas</span>
+            <p class="text-2xl font-extrabold text-emerald-700 mt-1" id="stat-paid">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-amber-100">
+            <span class="text-xs font-semibold text-amber-700">Menunggu Verifikasi</span>
+            <p class="text-2xl font-extrabold text-amber-600 mt-1" id="stat-pending">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-rose-100">
+            <span class="text-xs font-semibold text-rose-700">Belum Bayar</span>
+            <p class="text-2xl font-extrabold text-rose-600 mt-1" id="stat-unpaid">15</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+          <div class="emerald-gradient text-white rounded-2xl p-5 shadow-lg">
+            <p class="text-xs font-semibold text-emerald-100 uppercase">Total Dana Terkumpul</p>
+            <p class="text-2xl sm:text-3xl font-extrabold mt-1" id="stat-total-money">Rp0</p>
+            <p class="text-xs text-emerald-200 mt-1" id="stat-target-money">Target: Rp3.000.000</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100">
+            <p class="text-xs font-semibold text-slate-500">Total Tunai (Lunas)</p>
+            <p class="text-2xl font-extrabold text-amber-600 mt-1" id="stat-cash-money">Rp0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100">
+            <p class="text-xs font-semibold text-slate-500">Total Transfer (Lunas)</p>
+            <p class="text-2xl font-extrabold text-emerald-700 mt-1" id="stat-transfer-money">Rp0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl card-shadow border border-slate-100 overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <h2 class="font-extrabold text-base text-slate-900">Verifikasi Pembayaran — <span class="text-emerald-700" id="table-period-label">Belum Ada Penerima</span></h2>
+            <div class="flex flex-wrap items-center gap-2 no-print">
+              <input type="text" id="search-member" oninput="renderDashboard()" placeholder="Cari nama..." class="w-full sm:w-44 px-3 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-emerald-600" />
+              <select id="filter-status" onchange="renderDashboard()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white outline-none">
+                <option value="all">Semua Status</option>
+                <option value="Lunas">Lunas</option>
+                <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+                <option value="Belum Bayar">Belum Bayar</option>
+              </select>
+              <select id="filter-method" onchange="renderDashboard()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-white outline-none">
+                <option value="all">Semua Metode</option>
+                <option value="Tunai">Tunai</option>
+                <option value="Transfer">Transfer</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                  <th class="py-3 px-4 w-10">#</th>
+                  <th class="py-3 px-4">Nama Anggota</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4">Metode</th>
+                  <th class="py-3 px-4">Nominal</th>
+                  <th class="py-3 px-4 text-center">Bukti</th>
+                  <th class="py-3 px-4 text-right no-print">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ANGGOTA & LINK TRANSFER -->
+      <section id="tab-links" class="tab-panel hidden space-y-6 animate-fade-in">
+        <div class="emerald-gradient text-white rounded-3xl p-5 sm:p-6 shadow-lg">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-lg sm:text-xl font-extrabold">Link Umum Upload Bukti Transfer</h2>
+              <p class="text-xs text-emerald-100 mt-1">Bagikan ke grup WhatsApp agar anggota dapat memilih namanya dan mengunggah bukti transfer.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button onclick="copyText(getGeneralTransferLink(), 'Link umum disalin!')" class="px-4 py-2.5 rounded-xl bg-white text-emerald-900 font-bold text-xs shadow">Salin Link</button>
+              <button onclick="shareGeneralWA()" class="px-4 py-2.5 rounded-xl bg-gold-400 text-emerald-950 font-bold text-xs shadow">Kirim ke WA</button>
+            </div>
+          </div>
+          <div class="mt-4 bg-emerald-950/40 rounded-xl px-3.5 py-2.5 text-xs font-mono text-emerald-100 break-all" id="general-link-preview"></div>
+        </div>
+
+        <div id="member-links-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- TAB: EDIT REKENING BENDAHARA (MENU KHUSUS ADMIN) -->
+      <section id="tab-banks" class="tab-panel hidden space-y-6 animate-fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-emerald-950">Edit Rekening Bendahara Arisan</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Ubah, tambah, atau atur rekening utama Bendahara. Perubahan otomatis tampil di Dashboard Anggota, Form Upload Bukti, dan pesan WhatsApp.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="editPrimaryBankQuick()" class="px-4 py-2.5 rounded-xl bg-gold-400 hover:bg-gold-300 text-emerald-950 text-xs font-extrabold shadow transition">
+              ✎ Edit Rekening Utama
+            </button>
+            <button onclick="openBankModal()" class="px-4 py-2.5 rounded-xl emerald-gradient text-white text-xs font-bold shadow hover:opacity-95 transition">
+              + Tambah Rekening / E-Wallet
+            </button>
+          </div>
+        </div>
+        <div id="admin-bank-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- TAB: SUDAH DAPAT ARISAN (DIKELOLA ADMIN) -->
+      <section id="tab-winners" class="tab-panel hidden space-y-6 animate-fade-in">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-emerald-950">Daftar yang Sudah Dapat Arisan</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Centang langsung anggota yang sudah dapat arisan. Putaran/periode akan disesuaikan otomatis untuk arisan yang sudah berjalan beberapa pertemuan.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportWinnersCSV()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 text-emerald-800 text-xs font-bold shadow-sm transition">Ekspor CSV</button>
+            <button onclick="openWinnerModal(-1)" class="px-4 py-2.5 rounded-xl emerald-gradient text-white text-xs font-bold shadow hover:opacity-95 transition">
+              + Tambah via Form
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-emerald-100">
+            <span class="text-xs font-semibold text-emerald-700">Sudah Dapat</span>
+            <p class="text-2xl font-extrabold text-emerald-700 mt-1" id="win-stat-done">0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-amber-100">
+            <span class="text-xs font-semibold text-amber-700">Belum Dapat</span>
+            <p class="text-2xl font-extrabold text-amber-600 mt-1" id="win-stat-left">15</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+            <span class="text-xs font-semibold text-slate-500">Total Anggota</span>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1">15</p>
+          </div>
+          <div class="bg-emerald-900 text-white rounded-2xl p-4 card-shadow border border-emerald-800">
+            <span class="text-xs font-semibold text-emerald-200">Penerima Aktif Saat Ini</span>
+            <p class="text-lg sm:text-xl font-extrabold text-gold-300 mt-1 truncate" id="win-stat-active-period">Belum Ditentukan</p>
+          </div>
+        </div>
+
+        <!-- Checklist Cepat Centang Anggota -->
+        <div class="bg-white rounded-3xl card-shadow border border-emerald-200 overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-emerald-100 bg-emerald-50/60 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-extrabold text-base text-emerald-950">Checklist Cepat — Centang yang Sudah Dapat</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Tidak perlu input dari awal. Centang anggota, lalu ubah nomor putaran/tanggal langsung di barisnya jika perlu.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 no-print">
+              <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-emerald-200 text-xs font-semibold text-emerald-900 cursor-pointer">
+                <input type="checkbox" id="win-auto-sync-period" checked class="w-4 h-4 rounded accent-emerald-700" onchange="toggleAutoSyncPeriod(this.checked)" />
+                <span>Auto-sesuaikan Penerima Aktif</span>
+              </label>
+              <button type="button" onclick="syncActivePeriodFromWinners(true)" class="px-3.5 py-2 rounded-xl gold-gradient text-emerald-950 text-xs font-extrabold shadow hover:opacity-95 transition">
+                Sesuaikan Penerima Aktif
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                  <th class="py-3 px-4 w-12 text-center">Sudah</th>
+                  <th class="py-3 px-4">Nama Anggota</th>
+                  <th class="py-3 px-4 w-32">Urutan ke-</th>
+                  <th class="py-3 px-4 w-44">Tanggal Terima</th>
+                  <th class="py-3 px-4 w-48">Di Rumah Siapa / Lokasi</th>
+                  <th class="py-3 px-4 hidden lg:table-cell">Catatan (opsional)</th>
+                </tr>
+              </thead>
+              <tbody id="admin-winners-checklist-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Ringkasan Urut Putaran -->
+        <div class="bg-white rounded-3xl card-shadow border border-slate-100 overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-extrabold text-base text-slate-900">Riwayat Penerima Arisan</h3>
+              <p class="text-xs text-slate-500">Daftar rapi sesuai urutan putaran yang sudah tersimpan.</p>
+            </div>
+            <input type="text" id="win-search" oninput="renderWinnersTab()" placeholder="Cari nama anggota..." class="w-full sm:w-56 px-3.5 py-2 rounded-xl border border-slate-200 text-xs outline-none focus:ring-2 focus:ring-emerald-600" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                  <th class="py-3 px-4 w-10">#</th>
+                  <th class="py-3 px-4">Nama Anggota</th>
+                  <th class="py-3 px-4">Urutan / Penerima</th>
+                  <th class="py-3 px-4">Tanggal Terima</th>
+                  <th class="py-3 px-4">Di Rumah Siapa</th>
+                  <th class="py-3 px-4 hidden sm:table-cell">Catatan</th>
+                  <th class="py-3 px-4 text-right no-print">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="admin-winners-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: KOCOK ARISAN -->
+      <section id="tab-draw" class="tab-panel hidden space-y-6 animate-fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+          <div class="lg:col-span-3 bg-white rounded-3xl card-shadow border border-slate-100 p-6 sm:p-8 text-center">
+            <span class="inline-block px-3 py-1 rounded-full bg-gold-100 text-amber-800 text-xs font-bold mb-3">Undian Penerima Berikutnya (<span id="draw-period-label">Arisan Didin</span>)</span>
+            <h2 class="text-2xl font-extrabold text-emerald-950">Kocok Pemenang Arisan</h2>
+            <p class="text-sm text-slate-500 mt-1">Pemenang otomatis tersimpan sebagai Tuan Rumah arisan selanjutnya.</p>
+            <div class="my-8 py-10 px-4 rounded-3xl emerald-gradient text-white shadow-inner">
+              <div id="draw-display" class="text-3xl sm:text-5xl font-extrabold text-gold-300 min-h-[3.5rem] flex items-center justify-center">Siap Dikocok!</div>
+              <p id="draw-subtext" class="text-xs text-emerald-100 mt-3"></p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+              <button id="draw-start-btn" onclick="startArisanDraw()" class="px-8 py-3.5 rounded-2xl gold-gradient text-emerald-950 font-extrabold text-sm shadow-lg">Kocok Sekarang!</button>
+              <button onclick="resetDrawHistory()" class="px-4 py-3.5 rounded-2xl bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-semibold text-xs transition">Reset Riwayat</button>
+            </div>
+          </div>
+          <div class="lg:col-span-2 bg-white rounded-3xl card-shadow border border-slate-100 p-6">
+            <h3 class="font-extrabold text-base text-slate-900 mb-4">Riwayat Pemenang</h3>
+            <div id="draw-history-list" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PENGATURAN -->
+      <section id="tab-settings" class="tab-panel hidden space-y-6 animate-fade-in">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="space-y-6">
+            <form id="settings-form" class="bg-white rounded-3xl card-shadow border border-slate-100 p-6 space-y-4">
+              <h2 class="font-extrabold text-lg text-emerald-950">Pengaturan Arisan & Periode</h2>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Arisan</label>
+                <input type="text" id="set-arisan-name" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Iuran (Rp)</label>
+                  <input type="number" id="set-amount" min="1000" step="1000" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Urutan Penerima Aktif</label>
+                  <input type="number" id="set-active-period" min="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Label Periode Aktif</label>
+                  <input type="text" id="set-period-label" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Frekuensi</label>
+                  <select id="set-period-freq" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold bg-white outline-none focus:ring-2 focus:ring-emerald-600">
+                    <option value="Mingguan">Mingguan</option>
+                    <option value="2 Mingguan">2 Mingguan</option>
+                    <option value="Bulanan">Bulanan</option>
+                    <option value="Custom">Custom</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Mulai</label>
+                  <input type="date" id="set-period-start" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Jatuh Tempo</label>
+                  <input type="date" id="set-period-due" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+                </div>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl emerald-gradient text-white font-bold text-sm shadow">Simpan Pengaturan & Periode</button>
+            </form>
+
+            <form id="next-arisan-form" class="bg-white rounded-3xl card-shadow border border-amber-200 p-6 space-y-4">
+              <h2 class="font-extrabold text-lg text-emerald-950">Penetapan Arisan Selanjutnya</h2>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal & Jam</label>
+                  <input type="datetime-local" id="next-datetime" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tuan Rumah / Pemenang</label>
+                  <select id="next-host" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white outline-none focus:ring-2 focus:ring-amber-500"></select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Lokasi / Tempat</label>
+                <input type="text" id="next-location" placeholder="Contoh: Rumah Ibu Sayum" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan / Pengumuman</label>
+                <textarea id="next-note" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl gold-gradient text-emerald-950 font-extrabold text-sm shadow">Simpan Penetapan</button>
+            </form>
+          </div>
+
+          <div class="space-y-6">
+            <form id="password-form" class="bg-white rounded-3xl card-shadow border border-slate-100 p-6 space-y-4">
+              <h2 class="font-extrabold text-lg text-emerald-950">Ganti Password Admin</h2>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Password Saat Ini</label>
+                <input type="password" id="pwd-current" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Password Baru</label>
+                <input type="password" id="pwd-new" required minlength="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-emerald-600" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition">Perbarui Password</button>
+            </form>
+
+            <div class="bg-rose-50/70 rounded-3xl border border-rose-200 p-6">
+              <h3 class="font-extrabold text-sm text-rose-900 mb-1">Reset Semua Data</h3>
+              <p class="text-xs text-rose-700 mb-3">Menghapus seluruh transaksi, rekening kustom, dan riwayat pemenang.</p>
+              <button type="button" onclick="confirmResetAllData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">Reset Semua Data</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ======================== JAVASCRIPT ======================== -->
+  <script>
+    const MEMBERS = [
+      'Sayum', 'Sahroni', 'Badar', 'Nurhidayah', 'Nanik',
+      'Didin', 'Putri', 'Andep', 'Mita', 'Husnul',
+      'Junardi', 'Azi', 'Fani', 'Muliadi', 'Indra Gunawan'
+    ];
+
+    const STORAGE_KEY = 'arisan_200_miliar_v3_state';
+    const SESSION_KEY = 'arisan_200_miliar_v2_session';
+
+    const DEFAULT_STATE = {
+      settings: {
+        arisanName: 'ARISAN 200 MILIAR',
+        amount: 200000,
+        periodLabel: '',
+        periodFrequency: 'Bulanan',
+        periodStart: '',
+        periodDue: '',
+        adminUser: 'admin',
+        adminPass: 'arisan2026'
+      },
+      banks: [
+        {
+          id: 'bank_1',
+          bankName: 'BRI',
+          accountNumber: '1234 5678 9012 345',
+          accountHolder: 'Bendahara Arisan',
+          note: 'Cantumkan nama anggota di berita transfer.',
+          active: true,
+          primary: true
+        }
+      ],
+      nextArisan: { datetime: '', location: '', host: '', note: '' },
+      activePeriod: 1,
+      totalPeriods: 1,
+      payments: {},
+      winners: [
+        {
+          period: 1,
+          name: 'Didin',
+          date: '',
+          location: 'Rumah Didin',
+          note: 'Penerima Pertama'
+        }
+      ],
+      periodRecipients: {}
+    };
+
+    let state = loadState();
+    let isLoggedIn = localStorage.getItem(SESSION_KEY) === 'true';
+    let pendingTargetTab = '';
+    let compressedProofDataUrl = '';
+    let isDrawing = false;
+    let confirmCallback = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const p = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+          ...p,
+          settings: { ...DEFAULT_STATE.settings, ...(p.settings || {}) },
+          nextArisan: { ...DEFAULT_STATE.nextArisan, ...(p.nextArisan || {}) },
+          banks: Array.isArray(p.banks) && p.banks.length ? p.banks : JSON.parse(JSON.stringify(DEFAULT_STATE.banks)),
+          periodRecipients: (p.periodRecipients && typeof p.periodRecipients === 'object') ? p.periodRecipients : {}
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Penyimpanan penuh! Gunakan gambar yang lebih kecil.', 'error');
+      }
+    }
+
+    function formatRupiah(n) { return 'Rp' + (Number(n) || 0).toLocaleString('id-ID'); }
+    function formatDateTime(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return isNaN(d.getTime()) ? '-' : d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+    function formatDateOnly(str) {
+      if (!str) return '-';
+      const d = new Date(str + 'T00:00:00');
+      return isNaN(d.getTime()) ? str : d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+    function getWinnerByPeriod(p) {
+      return (state.winners || []).find(w => Number(w.period) === Number(p)) || null;
+    }
+    function getPlannedRecipientByPeriod(p) {
+      return (state.periodRecipients && state.periodRecipients[String(p)]) || null;
+    }
+    function getPeriodShortName(p) {
+      const w = getWinnerByPeriod(p);
+      if (w && w.name) return w.name;
+      const pr = getPlannedRecipientByPeriod(p);
+      if (pr && pr.name) return pr.name;
+      if (Number(p) === Number(state.activePeriod) && state.nextArisan && state.nextArisan.host) {
+        return state.nextArisan.host;
+      }
+      return `Belum Ada (${p})`;
+    }
+    function getPeriodDisplayName(p) {
+      const w = getWinnerByPeriod(p);
+      if (w && w.name) return `Arisan ${w.name}`;
+      const pr = getPlannedRecipientByPeriod(p);
+      if (pr && pr.name) return `Arisan ${pr.name}`;
+      if (Number(p) === Number(state.activePeriod) && state.nextArisan && state.nextArisan.host) {
+        return `Arisan ${state.nextArisan.host}`;
+      }
+      return 'Belum Ada Penerima';
+    }
+    function getActivePeriodLabel() {
+      const custom = (state.settings.periodLabel || '').trim();
+      if (custom && !/^Putaran\s+\d+/i.test(custom)) return custom;
+      return getPeriodDisplayName(state.activePeriod);
+    }
+    function getPaymentKey(p, m) { return `${p}__${m}`; }
+    function getBaseUrl() { return window.location.origin + window.location.pathname; }
+    function getGeneralTransferLink() { return `${getBaseUrl()}?mode=upload`; }
+    function getMemberTransferLink(m, p = state.activePeriod) { return `${getBaseUrl()}?mode=upload&anggota=${encodeURIComponent(m)}&putaran=${p}`; }
+
+    function getActiveBanks() {
+      const list = state.banks.filter(b => b.active);
+      return list.sort((a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0));
+    }
+
+    function getPrimaryBankText() {
+      const list = getActiveBanks();
+      if (!list.length) return 'Belum ada rekening aktif';
+      const b = list[0];
+      return `${b.bankName} - ${b.accountNumber} (a.n. ${b.accountHolder})`;
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toast-container');
+      const cls = type === 'error' ? 'bg-rose-700 text-white' : type === 'info' ? 'bg-amber-500 text-emerald-950' : 'bg-emerald-800 text-white';
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold animate-fade-in ${cls}`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3000);
+    }
+
+    function copyText(text, msg = 'Disalin!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg);
+      } catch (e) {
+        showToast('Gagal menyalin.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function openConfirm(title, msg, cb) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = msg;
+      confirmCallback = cb;
+      const m = document.getElementById('confirm-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeConfirm() {
+      const m = document.getElementById('confirm-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      confirmCallback = null;
+    }
+    document.getElementById('confirm-cancel-btn').onclick = closeConfirm;
+    document.getElementById('confirm-ok-btn').onclick = () => { if (confirmCallback) confirmCallback(); closeConfirm(); };
+
+    function togglePasswordVisibility(id) {
+      const el = document.getElementById(id);
+      el.type = el.type === 'password' ? 'text' : 'password';
+    }
+
+    function syncBranding() {
+      const name = state.settings.arisanName || 'ARISAN 200 MILIAR';
+      document.title = `${name} — Sistem Manajemen Arisan Modern`;
+      document.querySelectorAll('.brand-name').forEach(el => { el.textContent = name; });
+    }
+
+    function showOnlyView(viewId) {
+      ['view-public', 'view-login', 'view-member', 'view-admin'].forEach(id => {
+        const el = document.getElementById(id);
+        if (id === viewId) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+    }
+
+    function showPublicView() {
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+      syncBranding();
+      renderPublicDashboard();
+      showOnlyView('view-public');
+    }
+
+    function openAdminOrLogin(targetTab = 'dashboard') {
+      if (isLoggedIn) {
+        showOnlyView('view-admin');
+        switchTab(targetTab);
+        renderAllAdmin();
+      } else {
+        pendingTargetTab = targetTab;
+        showOnlyView('view-login');
+      }
+    }
+
+    function openBankEditorShortcut() {
+      openAdminOrLogin('banks');
+    }
+
+    function editPrimaryBankQuick() {
+      const primary = state.banks.find(b => b.primary) || state.banks[0];
+      openBankModal(primary ? primary.id : '');
+    }
+
+    // ============ DASHBOARD ANGGOTA (PUBLIK) ============
+    function renderBankCards(containerId) {
+      const container = document.getElementById(containerId);
+      const list = getActiveBanks();
+      if (!list.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400 italic bg-slate-50 border border-slate-200 rounded-xl p-3">Admin belum mengaktifkan data rekening.</p>`;
+        return;
+      }
+      container.innerHTML = list.map(b => `
+        <div class="p-3.5 rounded-2xl border ${b.primary ? 'bg-emerald-900 text-white border-emerald-800' : 'bg-emerald-50/70 text-emerald-950 border-emerald-200'}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-sm">${b.bankName}</span>
+              ${b.primary ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gold-400 text-emerald-950">Utama</span>' : ''}
+            </div>
+            <button type="button" onclick="copyText('${b.accountNumber.replace(/'/g, "\'")}', 'No. rekening ${b.bankName} disalin!')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${b.primary ? 'bg-gold-400 text-emerald-950' : 'bg-emerald-700 text-white'} transition">Salin</button>
+          </div>
+          <p class="font-mono font-bold text-base tracking-wide mt-1">${b.accountNumber}</p>
+          <p class="text-xs ${b.primary ? 'text-emerald-100' : 'text-slate-600'}">a.n. <strong>${b.accountHolder}</strong></p>
+          ${b.note ? `<p class="text-[11px] mt-1 opacity-80">${b.note}</p>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderPublicDashboard() {
+      const p = state.activePeriod;
+      const pLabel = getActivePeriodLabel();
+      const _curWinner = getWinnerByPeriod(p);
+      const _curPlanned = getPlannedRecipientByPeriod(p);
+      document.getElementById('pub-period-badge').textContent = _curWinner ? `Penerima: ${_curWinner.name}` : (_curPlanned && _curPlanned.name ? `Akan Dapat: ${_curPlanned.name}` : (state.nextArisan && state.nextArisan.host ? `Penerima: ${state.nextArisan.host}` : 'Penerima Arisan'));
+      document.getElementById('pub-period-title').textContent = pLabel;
+      document.getElementById('pub-period-meta').textContent = `Iuran: ${formatRupiah(state.settings.amount)} / anggota • ${state.settings.periodFrequency || 'Bulanan'}${state.settings.periodDue ? ' • Jatuh tempo: ' + formatDateOnly(state.settings.periodDue) : ''}`;
+
+      document.getElementById('pub-next-datetime').textContent = state.nextArisan.datetime ? formatDateTime(state.nextArisan.datetime) : 'Belum ditetapkan';
+      document.getElementById('pub-next-location').textContent = state.nextArisan.location || '-';
+      document.getElementById('pub-next-host').textContent = state.nextArisan.host || '-';
+      document.getElementById('pub-next-note').textContent = state.nextArisan.note || 'Belum ada pengumuman tambahan.';
+
+      renderBankCards('pub-bank-list');
+
+      let paid = 0, pending = 0, unpaid = 0, money = 0;
+      const rows = MEMBERS.map((m, i) => {
+        const rec = state.payments[getPaymentKey(p, m)] || { status: 'Belum Bayar', method: '-', date: '' };
+        if (rec.status === 'Lunas') { paid++; money += Number(rec.amount) || 0; }
+        else if (rec.status === 'Menunggu Verifikasi') pending++;
+        else unpaid++;
+        return { idx: i + 1, member: m, ...rec };
+      });
+
+      const target = MEMBERS.length * state.settings.amount;
+      const pct = Math.round((paid / MEMBERS.length) * 100);
+      document.getElementById('pub-total-money').textContent = formatRupiah(money);
+      document.getElementById('pub-target-money').textContent = `dari target ${formatRupiah(target)}`;
+      document.getElementById('pub-progress-label').textContent = `${paid} dari ${MEMBERS.length} anggota sudah lunas`;
+      document.getElementById('pub-progress-pct').textContent = `${pct}%`;
+      document.getElementById('pub-progress-bar').style.width = `${pct}%`;
+      document.getElementById('pub-stat-paid').textContent = paid;
+      document.getElementById('pub-stat-pending').textContent = pending;
+      document.getElementById('pub-stat-unpaid').textContent = unpaid;
+
+      const q = (document.getElementById('pub-search').value || '').toLowerCase();
+      const f = document.getElementById('pub-filter').value;
+      const filtered = rows.filter(r => (!q || r.member.toLowerCase().includes(q)) && (f === 'all' || r.status === f));
+
+      const tbody = document.getElementById('pub-table-body');
+      tbody.innerHTML = filtered.length ? filtered.map(r => {
+        const badge = r.status === 'Lunas'
+          ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Lunas</span>'
+          : r.status === 'Menunggu Verifikasi'
+            ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Menunggu</span>'
+            : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700">Belum Bayar</span>';
+        const btn = r.status === 'Lunas'
+          ? '<span class="text-xs font-semibold text-emerald-600">✓ Tercatat</span>'
+          : `<button onclick="openMemberTransferView('${r.member.replace(/'/g, "\'")}', ${p})" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">Upload Bukti</button>`;
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 text-xs font-bold text-slate-400">${r.idx}</td>
+            <td class="py-3 px-4 font-bold text-slate-900">${r.member}</td>
+            <td class="py-3 px-4 whitespace-nowrap">${badge}</td>
+            <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold text-slate-600">${r.method || '-'}</td>
+            <td class="py-3 px-4 whitespace-nowrap text-xs text-slate-500 hidden sm:table-cell">${formatDateTime(r.date)}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap">${btn}</td>
+          </tr>
+        `;
+      }).join('') : `<tr><td colspan="7" class="py-8 text-center text-sm text-slate-400">Tidak ada data yang cocok.</td></tr>`;
+      renderPublicWinners();
+    }
+
+    function renderPublicWinners() {
+      const list = state.winners || [];
+      document.getElementById('pub-winners-count').textContent = `${list.length} / ${MEMBERS.length} Sudah Dapat`;
+      const container = document.getElementById('pub-winners-list');
+      if (!list.length) {
+        container.innerHTML = `<p class="col-span-full text-xs text-slate-400 italic text-center py-4">Belum ada anggota yang tercatat sudah dapat arisan.</p>`;
+        return;
+      }
+      const sorted = list.slice().sort((a, b) => (Number(a.period) || 0) - (Number(b.period) || 0));
+      container.innerHTML = sorted.map((w, i) => `
+        <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-100 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-bold text-sm text-slate-900 truncate">${i + 1}. ${w.name}</p>
+            <p class="text-[11px] text-emerald-800 font-semibold mt-0.5">📍 ${w.location || ('Rumah ' + w.name)}</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">${w.date ? formatDateOnly(String(w.date).slice(0, 10)) : '-'}${w.note ? ' • ' + w.note : ''}</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-gold-400 text-emerald-950 text-[10px] font-extrabold shrink-0">Arisan ${w.name}</span>
+        </div>
+      `).join('');
+    }
+
+    // ============ LOGIN & ADMIN NAV ============
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const u = document.getElementById('login-username').value.trim();
+      const p = document.getElementById('login-password').value;
+      const err = document.getElementById('login-error');
+      if (u === state.settings.adminUser && p === state.settings.adminPass) {
+        err.classList.add('hidden');
+        isLoggedIn = true;
+        localStorage.setItem(SESSION_KEY, 'true');
+        const nextTab = pendingTargetTab || 'dashboard';
+        pendingTargetTab = '';
+        showOnlyView('view-admin');
+        switchTab(nextTab);
+        renderAllAdmin();
+        showToast('Login admin berhasil!');
+      } else {
+        err.textContent = 'Username atau password salah.';
+        err.classList.remove('hidden');
+      }
+    });
+
+    function handleLogout() {
+      openConfirm('Logout Admin', 'Keluar dari panel admin dan kembali ke Dashboard Anggota?', () => {
+        isLoggedIn = false;
+        localStorage.removeItem(SESSION_KEY);
+        document.getElementById('login-password').value = '';
+        showPublicView();
+      });
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('border-gold-400', active);
+        btn.classList.toggle('text-gold-300', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('text-emerald-100', !active);
+      });
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'links') renderLinksTab();
+      if (tab === 'banks') renderAdminBanksTab();
+      if (tab === 'winners') renderWinnersTab();
+      if (tab === 'draw') renderDrawTab();
+      if (tab === 'settings') renderSettingsTab();
+    }
+
+    function renderAllAdmin() {
+      syncBranding();
+      document.getElementById('admin-header-period').textContent = getActivePeriodLabel();
+      renderPeriodSelect();
+      renderDashboard();
+      renderLinksTab();
+      renderAdminBanksTab();
+      renderWinnersTab();
+      renderDrawTab();
+      renderSettingsTab();
+    }
+
+    function renderPeriodSelect() {
+      const sel = document.getElementById('period-select');
+      const maxP = Math.max(state.totalPeriods || 1, state.activePeriod || 1);
+      sel.innerHTML = '';
+      for (let i = 1; i <= maxP; i++) {
+        const opt = document.createElement('option');
+        const w = getWinnerByPeriod(i);
+        const pr = getPlannedRecipientByPeriod(i);
+        let label = `${getPeriodDisplayName(i)} (#${i})`;
+        if (w && w.name) label = `Arisan ${w.name} (#${i} • Sudah Dapat)`;
+        else if (pr && pr.name) label = `Arisan ${pr.name} (#${i} • Akan Dapat)`;
+        opt.value = i;
+        opt.textContent = label;
+        if (i === state.activePeriod) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    function openPeriodRecipientModal() {
+      const p = Number(state.activePeriod) || 1;
+      const w = getWinnerByPeriod(p);
+      const pr = getPlannedRecipientByPeriod(p);
+      document.getElementById('prm-period').value = p;
+      document.getElementById('prm-subtitle').textContent = `Periode #${p}`;
+      const sel = document.getElementById('prm-member');
+      sel.innerHTML = `<option value="">-- Belum Ada Penerima --</option>` + MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
+      const currentName = w ? w.name : (pr ? pr.name : '');
+      sel.value = currentName || '';
+      const statusVal = w ? 'sudah' : 'akan';
+      document.querySelectorAll('input[name="prm-status"]').forEach(r => { r.checked = (r.value === statusVal); });
+      document.getElementById('prm-date').value = (w && w.date ? String(w.date).slice(0, 10) : (pr && pr.date ? String(pr.date).slice(0, 10) : ''));
+      document.getElementById('prm-location').value = w ? (w.location || '') : (pr ? (pr.location || '') : '');
+      document.getElementById('prm-note').value = w ? (w.note || '') : (pr ? (pr.note || '') : '');
+      const modal = document.getElementById('period-recipient-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function closePeriodRecipientModal() {
+      const modal = document.getElementById('period-recipient-modal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    function clearPeriodRecipient() {
+      const p = Number(document.getElementById('prm-period').value) || state.activePeriod;
+      if (!state.periodRecipients) state.periodRecipients = {};
+      delete state.periodRecipients[String(p)];
+      state.winners = (state.winners || []).filter(w => Number(w.period) !== p);
+      if (state.activePeriod === p) state.settings.periodLabel = '';
+      saveState();
+      closePeriodRecipientModal();
+      renderAllAdmin();
+      showToast(`Penerima periode #${p} dikosongkan.`, 'info');
+    }
+
+    document.getElementById('period-recipient-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const p = Number(document.getElementById('prm-period').value) || state.activePeriod;
+      const name = document.getElementById('prm-member').value;
+      const statusEl = document.querySelector('input[name="prm-status"]:checked');
+      const status = statusEl ? statusEl.value : 'akan';
+      const dateVal = document.getElementById('prm-date').value;
+      const location = document.getElementById('prm-location').value.trim();
+      const note = document.getElementById('prm-note').value.trim();
+
+      if (!state.periodRecipients) state.periodRecipients = {};
+      if (!name) {
+        clearPeriodRecipient();
+        return;
+      }
+
+      if (status === 'sudah') {
+        // Remove any planned entry for this period
+        delete state.periodRecipients[String(p)];
+        // Remove existing winner on this period or duplicate name on another period
+        state.winners = (state.winners || []).filter(w => Number(w.period) !== p && w.name !== name);
+        state.winners.push({
+          period: p,
+          name,
+          date: dateVal ? dateVal + 'T12:00:00.000Z' : '',
+          location: location || ('Rumah ' + name),
+          note: note || 'Sudah Dapat'
+        });
+        showToast(`Periode #${p} diset: Arisan ${name} (Sudah Dapat).`);
+      } else {
+        // Akan Dapat: remove from winners if previously marked on this period
+        state.winners = (state.winners || []).filter(w => Number(w.period) !== p);
+        state.periodRecipients[String(p)] = {
+          name,
+          date: dateVal || '',
+          location: location || ('Rumah ' + name),
+          note: note || 'Akan Dapat'
+        };
+        showToast(`Periode #${p} diset: Arisan ${name} (Akan Dapat).`);
+      }
+
+      if (state.activePeriod === p) state.settings.periodLabel = '';
+      if (p > state.totalPeriods) state.totalPeriods = p;
+      saveState();
+      closePeriodRecipientModal();
+      renderAllAdmin();
+    });
+    function changeActivePeriod(v) { state.activePeriod = Number(v) || 1; saveState(); renderAllAdmin(); }
+    function addNewPeriod() { state.totalPeriods++; state.activePeriod = state.totalPeriods; state.settings.periodLabel = ''; saveState(); renderAllAdmin(); showToast(`${getPeriodDisplayName(state.activePeriod)} dibuat!`); }
+    function filterByPending() { document.getElementById('filter-status').value = 'Menunggu Verifikasi'; renderDashboard(); }
+
+    function renderDashboard() {
+      const p = state.activePeriod;
+      document.getElementById('table-period-label').textContent = getActivePeriodLabel();
+      document.getElementById('admin-header-period').textContent = getActivePeriodLabel();
+
+      let paid = 0, pending = 0, unpaid = 0, total = 0, cash = 0, transfer = 0;
+      const rows = MEMBERS.map((m, i) => {
+        const rec = state.payments[getPaymentKey(p, m)] || { member: m, period: p, status: 'Belum Bayar', method: '-', amount: state.settings.amount, note: '', proof: '', date: '' };
+        if (rec.status === 'Lunas') {
+          paid++; const a = Number(rec.amount) || 0; total += a;
+          if (rec.method === 'Tunai') cash += a; if (rec.method === 'Transfer') transfer += a;
+        } else if (rec.status === 'Menunggu Verifikasi') pending++;
+        else unpaid++;
+        return { idx: i + 1, ...rec };
+      });
+
+      document.getElementById('stat-paid').textContent = paid;
+      document.getElementById('stat-pending').textContent = pending;
+      document.getElementById('stat-unpaid').textContent = unpaid;
+      document.getElementById('stat-total-money').textContent = formatRupiah(total);
+      document.getElementById('stat-target-money').textContent = `Target: ${formatRupiah(MEMBERS.length * state.settings.amount)}`;
+      document.getElementById('stat-cash-money').textContent = formatRupiah(cash);
+      document.getElementById('stat-transfer-money').textContent = formatRupiah(transfer);
+
+      const navBadge = document.getElementById('nav-pending-badge');
+      const alertBox = document.getElementById('pending-alert');
+      if (pending > 0) {
+        navBadge.textContent = pending; navBadge.classList.remove('hidden');
+        document.getElementById('pending-alert-text').textContent = `Ada ${pending} bukti transfer menunggu verifikasi`;
+        alertBox.classList.remove('hidden');
+      } else {
+        navBadge.classList.add('hidden'); alertBox.classList.add('hidden');
+      }
+
+      const q = (document.getElementById('search-member').value || '').toLowerCase();
+      const fs = document.getElementById('filter-status').value;
+      const fm = document.getElementById('filter-method').value;
+      const filtered = rows.filter(r => (!q || r.member.toLowerCase().includes(q)) && (fs === 'all' || r.status === fs) && (fm === 'all' || r.method === fm));
+
+      document.getElementById('dashboard-table-body').innerHTML = filtered.map(r => {
+        const st = r.status === 'Lunas' ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Lunas</span>'
+          : r.status === 'Menunggu Verifikasi' ? '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Menunggu</span>'
+          : '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700">Belum Bayar</span>';
+        const pr = r.proof ? `<button onclick="openProofModal('${r.member.replace(/'/g, "\'")}', ${p})" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-xs font-bold">Lihat</button>` : '-';
+        const act = r.status === 'Menunggu Verifikasi'
+          ? `<button onclick="verifyPayment('${r.member.replace(/'/g, "\'")}', ${p}, 'Lunas')" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold mr-1">Setujui</button><button onclick="openPaymentModal('${r.member.replace(/'/g, "\'")}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Edit</button>`
+          : `<button onclick="openPaymentModal('${r.member.replace(/'/g, "\'")}')" class="px-3 py-1.5 rounded-lg ${r.status === 'Lunas' ? 'bg-slate-100 text-slate-700' : 'bg-emerald-700 text-white'} text-xs font-bold">${r.status === 'Lunas' ? 'Ubah' : 'Catat'}</button>`;
+        return `<tr class="hover:bg-slate-50"><td class="py-3 px-4 text-xs font-bold text-slate-400">${r.idx}</td><td class="py-3 px-4 font-bold text-slate-900">${r.member}</td><td class="py-3 px-4">${st}</td><td class="py-3 px-4 text-xs font-semibold">${r.method || '-'}</td><td class="py-3 px-4 text-xs font-semibold">${r.status === 'Belum Bayar' ? '-' : formatRupiah(r.amount)}</td><td class="py-3 px-4 text-center">${pr}</td><td class="py-3 px-4 text-right whitespace-nowrap no-print">${act}</td></tr>`;
+      }).join('');
+    }
+
+    function openPaymentModal(m) {
+      const rec = state.payments[getPaymentKey(state.activePeriod, m)];
+      document.getElementById('pm-member').value = m;
+      document.getElementById('pm-member-display').value = m;
+      document.getElementById('pm-subtitle').textContent = getActivePeriodLabel();
+      document.getElementById('pm-method').value = rec && rec.method !== '-' ? rec.method : 'Tunai';
+      document.getElementById('pm-status').value = rec ? rec.status : 'Lunas';
+      document.getElementById('pm-amount').value = rec ? rec.amount : state.settings.amount;
+      document.getElementById('pm-note').value = rec ? (rec.note || '') : '';
+      const modal = document.getElementById('payment-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+    function closePaymentModal() { const m = document.getElementById('payment-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    document.getElementById('payment-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const m = document.getElementById('pm-member').value;
+      const k = getPaymentKey(state.activePeriod, m);
+      const st = document.getElementById('pm-status').value;
+      if (st === 'Belum Bayar') delete state.payments[k];
+      else state.payments[k] = { ...(state.payments[k] || {}), member: m, period: state.activePeriod, method: document.getElementById('pm-method').value, status: st, amount: Number(document.getElementById('pm-amount').value) || state.settings.amount, note: document.getElementById('pm-note').value.trim(), date: (state.payments[k] && state.payments[k].date) || new Date().toISOString() };
+      saveState(); closePaymentModal(); renderDashboard(); showToast(`Pembayaran ${m} disimpan.`);
+    });
+    function resetSinglePayment() {
+      const m = document.getElementById('pm-member').value;
+      delete state.payments[getPaymentKey(state.activePeriod, m)];
+      saveState(); closePaymentModal(); renderDashboard(); showToast(`Data ${m} direset.`);
+    }
+
+    function openProofModal(m, p) {
+      const rec = state.payments[getPaymentKey(p, m)];
+      if (!rec || !rec.proof) return;
+      document.getElementById('proof-modal-title').textContent = `Bukti Transfer — ${m}`;
+      document.getElementById('proof-modal-subtitle').textContent = `${getPeriodDisplayName(p)} • ${formatRupiah(rec.amount)}`;
+      document.getElementById('proof-modal-img').src = rec.proof;
+      document.getElementById('proof-modal-meta').innerHTML = `<div><strong>Waktu:</strong> ${formatDateTime(rec.date)}</div><div><strong>Catatan:</strong> ${rec.note || '-'}</div>`;
+      const act = document.getElementById('proof-modal-actions');
+      act.innerHTML = (rec.status !== 'Lunas' ? `<button onclick="verifyPayment('${m.replace(/'/g, "\'")}', ${p}, 'Lunas'); closeProofModal();" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Setujui Lunas</button>` : '') +
+        `<button onclick="rejectProof('${m.replace(/'/g, "\'")}', ${p})" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold">Tolak</button>` +
+        `<button onclick="closeProofModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Tutup</button>`;
+      const modal = document.getElementById('proof-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+    function closeProofModal() { const m = document.getElementById('proof-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function verifyPayment(m, p, st) { const k = getPaymentKey(p, m); if (state.payments[k]) { state.payments[k].status = st; saveState(); renderDashboard(); showToast(`${m} diverifikasi Lunas!`); } }
+    function rejectProof(m, p) { closeProofModal(); delete state.payments[getPaymentKey(p, m)]; saveState(); renderDashboard(); showToast(`Bukti ${m} ditolak.`, 'info'); }
+
+    function exportCSV() {
+      const lines = ['No,Nama,Penerima Arisan,Status,Metode,Nominal,Waktu,Catatan'];
+      MEMBERS.forEach((m, i) => {
+        const r = state.payments[getPaymentKey(state.activePeriod, m)] || {};
+        lines.push(`${i + 1},"${m}",${state.activePeriod},"${r.status || 'Belum Bayar'}","${r.method || '-'}",${r.status === 'Lunas' ? r.amount : 0},"${formatDateTime(r.date)}","${(r.note || '').replace(/"/g, '""')}"`);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `ARISAN_200_MILIAR_${getPeriodDisplayName(state.activePeriod).replace(/\s+/g, '_')}.csv`; a.click();
+    }
+
+    // ============ TAB LINK TRANSFER ============
+    function renderLinksTab() {
+      document.getElementById('general-link-preview').textContent = getGeneralTransferLink();
+      const bankTxt = getPrimaryBankText();
+      document.getElementById('member-links-grid').innerHTML = MEMBERS.map((name, idx) => {
+        const link = getMemberTransferLink(name, state.activePeriod);
+        const wa = encodeURIComponent(`Halo *${name}*,\n\nPengingat iuran *${state.settings.arisanName}* (${getActivePeriodLabel()}) sebesar *${formatRupiah(state.settings.amount)}*.\nRekening: ${bankTxt}\n\nUpload bukti transfer lewat link berikut:\n${link}`);
+        return `
+          <div class="bg-white rounded-2xl card-shadow border border-slate-100 p-4 space-y-2.5">
+            <div class="font-bold text-slate-900 text-sm">${idx + 1}. ${name}</div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[10px] font-mono text-slate-500 truncate">${link}</div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="copyText('${link.replace(/'/g, "\'")}', 'Link ${name} disalin!')" class="py-2 rounded-xl bg-emerald-50 text-emerald-800 text-[11px] font-bold">Salin</button>
+              <a href="https://wa.me/?text=${wa}" target="_blank" class="py-2 rounded-xl bg-green-600 text-white text-[11px] font-bold text-center">WA</a>
+              <button onclick="openMemberTransferView('${name.replace(/'/g, "\'")}', ${state.activePeriod})" class="py-2 rounded-xl bg-slate-100 text-slate-700 text-[11px] font-bold">Buka</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+    function shareGeneralWA() {
+      const wa = encodeURIComponent(`Halo anggota *${state.settings.arisanName}*!\nSetoran *${getActivePeriodLabel()}*: *${formatRupiah(state.settings.amount)}*\nRekening: ${getPrimaryBankText()}\n\nLink upload bukti transfer:\n${getGeneralTransferLink()}`);
+      window.open(`https://wa.me/?text=${wa}`, '_blank');
+    }
+
+    // ============ TAB EDIT REKENING BENDAHARA (ADMIN) ============
+    function renderAdminBanksTab() {
+      const grid = document.getElementById('admin-bank-grid');
+      if (!state.banks.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-8 text-center text-slate-400 border border-dashed border-slate-300">Belum ada data rekening bendahara. Klik tombol Tambah di kanan atas.</div>`;
+        return;
+      }
+      grid.innerHTML = state.banks.map(b => `
+        <div class="bg-white rounded-2xl card-shadow border ${b.primary ? 'border-amber-300' : 'border-slate-100'} p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-base text-emerald-950">${b.bankName}</span>
+              <div class="flex gap-1">
+                ${b.primary ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-gold-400 text-emerald-950">Utama</span>' : ''}
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${b.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">${b.active ? 'Aktif' : 'Nonaktif'}</span>
+              </div>
+            </div>
+            <p class="font-mono font-bold text-lg text-slate-900 mt-2">${b.accountNumber}</p>
+            <p class="text-xs text-slate-600">a.n. <strong>${b.accountHolder}</strong></p>
+            ${b.note ? `<p class="text-[11px] text-slate-500 mt-2 bg-slate-50 rounded-xl p-2.5">${b.note}</p>` : ''}
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+            <button onclick="openBankModal('${b.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold">Edit</button>
+            ${!b.primary ? `<button onclick="setPrimaryBank('${b.id}')" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">Jadikan Utama</button>` : ''}
+            <button onclick="toggleBankActive('${b.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">${b.active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+            <button onclick="deleteBank('${b.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold ml-auto">Hapus</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openBankModal(id = '') {
+      const b = state.banks.find(x => x.id === id);
+      document.getElementById('bank-modal-title').textContent = b ? 'Edit Rekening Bendahara Arisan' : 'Tambah Rekening Bendahara Arisan';
+      document.getElementById('bm-id').value = b ? b.id : '';
+      document.getElementById('bm-bank').value = b ? b.bankName : '';
+      document.getElementById('bm-number').value = b ? b.accountNumber : '';
+      document.getElementById('bm-holder').value = b ? b.accountHolder : '';
+      document.getElementById('bm-note').value = b ? (b.note || '') : '';
+      document.getElementById('bm-active').checked = b ? !!b.active : true;
+      document.getElementById('bm-primary').checked = b ? !!b.primary : state.banks.length === 0;
+      const m = document.getElementById('bank-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeBankModal() { const m = document.getElementById('bank-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    document.getElementById('bank-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('bm-id').value || ('bank_' + Date.now());
+      const isPrimary = document.getElementById('bm-primary').checked;
+      const data = {
+        id,
+        bankName: document.getElementById('bm-bank').value.trim(),
+        accountNumber: document.getElementById('bm-number').value.trim(),
+        accountHolder: document.getElementById('bm-holder').value.trim(),
+        note: document.getElementById('bm-note').value.trim(),
+        active: document.getElementById('bm-active').checked,
+        primary: isPrimary
+      };
+      if (isPrimary) state.banks.forEach(x => { x.primary = false; });
+      const idx = state.banks.findIndex(x => x.id === id);
+      if (idx >= 0) state.banks[idx] = data;
+      else state.banks.push(data);
+      saveState(); closeBankModal(); renderAdminBanksTab(); renderLinksTab(); showToast('Data rekening bendahara berhasil disimpan!');
+    });
+
+    function setPrimaryBank(id) {
+      state.banks.forEach(x => { x.primary = (x.id === id); if (x.id === id) x.active = true; });
+      saveState(); renderAdminBanksTab(); renderLinksTab(); showToast('Rekening utama bendahara diperbarui.');
+    }
+    function toggleBankActive(id) {
+      const b = state.banks.find(x => x.id === id);
+      if (b) { b.active = !b.active; saveState(); renderAdminBanksTab(); renderLinksTab(); showToast('Status rekening diperbarui.'); }
+    }
+    function deleteBank(id) {
+      openConfirm('Hapus Rekening', 'Hapus data rekening ini?', () => {
+        state.banks = state.banks.filter(x => x.id !== id);
+        if (state.banks.length && !state.banks.some(x => x.primary)) state.banks[0].primary = true;
+        saveState(); renderAdminBanksTab(); renderLinksTab(); showToast('Rekening dihapus.');
+      });
+    }
+
+    // ============ FORM UPLOAD BUKTI ANGGOTA ============
+    function openMemberTransferView(memberName = '', period = null) {
+      compressedProofDataUrl = '';
+      const p = period || state.activePeriod;
+      const sel = document.getElementById('mf-member-select');
+      sel.innerHTML = `<option value="">-- Pilih Nama Anda --</option>` + MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
+      document.getElementById('mf-period-title').textContent = getActivePeriodLabel();
+      document.getElementById('mf-period-dates').textContent = `${state.settings.periodFrequency || 'Bulanan'}${state.settings.periodDue ? ' • Jatuh tempo: ' + formatDateOnly(state.settings.periodDue) : ''}`;
+      document.getElementById('mf-amount-display').textContent = formatRupiah(state.settings.amount);
+      document.getElementById('mf-amount-input').value = state.settings.amount;
+      const pSel = document.getElementById('mf-period-input');
+      const maxP = Math.max(state.totalPeriods || 1, state.activePeriod || 1, p || 1);
+      pSel.innerHTML = '';
+      for (let i = 1; i <= maxP; i++) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = getPeriodDisplayName(i);
+        pSel.appendChild(opt);
+      }
+      pSel.value = p;
+      renderBankCards('mf-bank-list');
+      document.getElementById('mf-file-input').value = '';
+      document.getElementById('mf-upload-placeholder').classList.remove('hidden');
+      document.getElementById('mf-upload-preview-wrap').classList.add('hidden');
+      document.getElementById('member-form-card').classList.remove('hidden');
+      document.getElementById('member-success-card').classList.add('hidden');
+      if (memberName && MEMBERS.includes(memberName)) {
+        sel.value = memberName;
+        document.getElementById('mf-member-locked-note').classList.remove('hidden');
+      } else {
+        document.getElementById('mf-member-locked-note').classList.add('hidden');
+      }
+      showOnlyView('view-member');
+    }
+    function backFromMemberView() {
+      if (isLoggedIn) { showOnlyView('view-admin'); renderAllAdmin(); }
+      else showPublicView();
+    }
+    function toggleMemberUploadSection() {
+      const m = document.querySelector('input[name="mf-method"]:checked').value;
+      document.getElementById('mf-upload-section').classList.toggle('hidden', m !== 'Transfer');
+      document.getElementById('mf-submit-btn').textContent = m === 'Transfer' ? 'Kirim Bukti Transfer' : 'Kirim Konfirmasi Tunai';
+    }
+    function handleProofFileChange(ev) {
+      const file = ev.target.files[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const max = 850; let w = img.width, h = img.height;
+          if (w > max || h > max) { if (w > h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          compressedProofDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+          document.getElementById('mf-upload-preview').src = compressedProofDataUrl;
+          document.getElementById('mf-upload-placeholder').classList.add('hidden');
+          document.getElementById('mf-upload-preview-wrap').classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    document.getElementById('member-transfer-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const member = document.getElementById('mf-member-select').value;
+      const period = Number(document.getElementById('mf-period-input').value) || state.activePeriod;
+      const method = document.querySelector('input[name="mf-method"]:checked').value;
+      const amount = Number(document.getElementById('mf-amount-input').value) || state.settings.amount;
+      const note = document.getElementById('mf-note').value.trim();
+      if (!member) return showToast('Pilih nama anggota.', 'error');
+      if (method === 'Transfer' && !compressedProofDataUrl) return showToast('Upload foto bukti transfer.', 'error');
+      if (period > state.totalPeriods) state.totalPeriods = period;
+      const now = new Date().toISOString();
+      state.payments[getPaymentKey(period, member)] = { member, period, method, status: 'Menunggu Verifikasi', amount, note, proof: method === 'Transfer' ? compressedProofDataUrl : '', date: now };
+      saveState();
+      document.getElementById('member-receipt-details').innerHTML = `
+        <div class="flex justify-between"><span class="text-slate-500">Nama</span><strong>${member}</strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Penerima Arisan</span><strong>${getPeriodDisplayName(period)}</strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Metode</span><strong class="text-emerald-700">${method}</strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Nominal</span><strong>${formatRupiah(amount)}</strong></div>`;
+      document.getElementById('member-form-card').classList.add('hidden');
+      document.getElementById('member-success-card').classList.remove('hidden');
+      showToast('Konfirmasi berhasil dikirim!');
+    });
+
+    // ============ TAB SUDAH DAPAT ARISAN (ADMIN) ============
+    let autoSyncPeriodEnabled = true;
+
+    function toggleAutoSyncPeriod(enabled) {
+      autoSyncPeriodEnabled = !!enabled;
+      if (autoSyncPeriodEnabled) {
+        syncActivePeriodFromWinners(true);
+      }
+    }
+
+    function getNextAvailablePeriod() {
+      const used = new Set((state.winners || []).map(w => Number(w.period) || 0).filter(n => n > 0));
+      let p = 1;
+      while (used.has(p)) p++;
+      return p;
+    }
+
+    function syncActivePeriodFromWinners(showNotif = false) {
+      const list = state.winners || [];
+      const maxWonPeriod = list.reduce((m, w) => Math.max(m, Number(w.period) || 0), 0);
+      const nextPeriod = Math.max(1, Math.min(MEMBERS.length, maxWonPeriod + 1));
+      const oldPeriod = state.activePeriod;
+      state.activePeriod = nextPeriod;
+      if (nextPeriod > state.totalPeriods) state.totalPeriods = nextPeriod;
+      const curLabel = (state.settings.periodLabel || '').trim();
+      if (!curLabel || /^Putaran\s+\d+$/i.test(curLabel) || /^Putaran\s+\d+\s*-/i.test(curLabel)) {
+        const suffix = curLabel.includes('-') ? ' -' + curLabel.split('-').slice(1).join('-') : '';
+        state.settings.periodLabel = '';
+      }
+      saveState();
+      renderPeriodSelect();
+      document.getElementById('admin-header-period').textContent = getActivePeriodLabel();
+      const activeStat = document.getElementById('win-stat-active-period');
+      if (activeStat) activeStat.textContent = getPeriodDisplayName(state.activePeriod);
+      renderDashboard();
+      renderDrawTab();
+      renderSettingsTab();
+      if (showNotif && oldPeriod !== nextPeriod) {
+        showToast(`Penerima aktif disesuaikan otomatis ke ${getPeriodDisplayName(nextPeriod)}!`);
+      } else if (showNotif) {
+        showToast(`Penerima aktif sudah sesuai: ${getPeriodDisplayName(nextPeriod)}.`, 'info');
+      }
+    }
+
+    function toggleWinnerCheck(memberName, isChecked) {
+      if (!Array.isArray(state.winners)) state.winners = [];
+      const existingIdx = state.winners.findIndex(w => w.name === memberName);
+      if (isChecked) {
+        if (existingIdx < 0) {
+          const assignedPeriod = getNextAvailablePeriod();
+          state.winners.push({
+            period: assignedPeriod,
+            name: memberName,
+            date: new Date().toISOString(),
+            location: 'Rumah ' + memberName,
+            note: 'Diceklis Admin (Arisan Berjalan)'
+          });
+          if (assignedPeriod > state.totalPeriods) state.totalPeriods = assignedPeriod;
+          showToast(`${memberName} ditandai sudah dapat (Arisan ${memberName} #${assignedPeriod}).`);
+        }
+      } else {
+        if (existingIdx >= 0) {
+          state.winners.splice(existingIdx, 1);
+          showToast(`${memberName} dibatalkan dari daftar penerima.`, 'info');
+        }
+      }
+      saveState();
+      if (autoSyncPeriodEnabled) {
+        syncActivePeriodFromWinners(false);
+      } else {
+        renderPeriodSelect();
+        renderDrawTab();
+      }
+      renderWinnersTab();
+    }
+
+    function updateWinnerInline(memberName, field, value) {
+      const w = (state.winners || []).find(item => item.name === memberName);
+      if (!w) return;
+      if (field === 'period') {
+        const num = Math.max(1, Number(value) || 1);
+        w.period = num;
+        if (num > state.totalPeriods) state.totalPeriods = num;
+        saveState();
+        if (autoSyncPeriodEnabled) {
+          syncActivePeriodFromWinners(false);
+        } else {
+          renderPeriodSelect();
+          renderDrawTab();
+        }
+        renderWinnersTab();
+        return;
+      }
+      if (field === 'date') {
+        w.date = value ? value + 'T12:00:00.000Z' : '';
+      } else if (field === 'location') {
+        w.location = value;
+      } else if (field === 'note') {
+        w.note = value;
+      }
+      saveState();
+      // Update summary table without losing input focus for note typing
+      renderWinnersSummaryTable();
+      renderDrawTab();
+    }
+
+    function renderWinnersSummaryTable() {
+      const winners = state.winners || [];
+      const q = (document.getElementById('win-search').value || '').toLowerCase();
+      const sorted = winners
+        .map((w, origIdx) => ({ ...w, origIdx }))
+        .sort((a, b) => (Number(a.period) || 0) - (Number(b.period) || 0))
+        .filter(w => !q || w.name.toLowerCase().includes(q));
+
+      const tbody = document.getElementById('admin-winners-tbody');
+      tbody.innerHTML = sorted.length ? sorted.map((w, i) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3 px-4 text-xs font-bold text-slate-400">${i + 1}</td>
+          <td class="py-3 px-4 font-bold text-slate-900">${w.name}</td>
+          <td class="py-3 px-4 whitespace-nowrap"><span class="px-2.5 py-1 rounded-full bg-gold-300 text-emerald-950 text-xs font-extrabold">#${w.period || '-'} • ${w.name}</span></td>
+          <td class="py-3 px-4 whitespace-nowrap text-xs text-slate-600">${w.date ? formatDateOnly(String(w.date).slice(0, 10)) : '-'}</td>
+          <td class="py-3 px-4 text-xs font-semibold text-emerald-800">${w.location || ('Rumah ' + w.name)}</td>
+          <td class="py-3 px-4 text-xs text-slate-500 hidden sm:table-cell">${w.note || '-'}</td>
+          <td class="py-3 px-4 text-right whitespace-nowrap no-print">
+            <button onclick="openWinnerModal(${w.origIdx})" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold mr-1">Edit</button>
+            <button onclick="deleteWinner(${w.origIdx})" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Hapus</button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="6" class="py-8 text-center text-sm text-slate-400">Belum ada data penerima arisan. Centang anggota di atas.</td></tr>`;
+    }
+
+    function renderWinnersTab() {
+      const winners = state.winners || [];
+      const wonMap = {};
+      winners.forEach(w => { wonMap[w.name] = w; });
+      const notWonCount = MEMBERS.length - winners.length;
+
+      const badge = document.getElementById('nav-winners-badge');
+      if (badge) badge.textContent = winners.length;
+
+      document.getElementById('win-stat-done').textContent = winners.length;
+      document.getElementById('win-stat-left').textContent = Math.max(0, notWonCount);
+      const activeStat = document.getElementById('win-stat-active-period');
+      if (activeStat) activeStat.textContent = getPeriodDisplayName(state.activePeriod);
+
+      const autoCb = document.getElementById('win-auto-sync-period');
+      if (autoCb) autoCb.checked = autoSyncPeriodEnabled;
+
+      const checklistTbody = document.getElementById('admin-winners-checklist-tbody');
+      if (checklistTbody) {
+        checklistTbody.innerHTML = MEMBERS.map((name, idx) => {
+          const w = wonMap[name];
+          const checked = !!w;
+          const safeName = name.replace(/'/g, "\'");
+          const dateVal = w && w.date ? String(w.date).slice(0, 10) : '';
+          const locVal = w && w.location ? String(w.location).replace(/"/g, '&quot;') : '';
+          const noteVal = w && w.note ? String(w.note).replace(/"/g, '&quot;') : '';
+          return `
+            <tr class="${checked ? 'bg-emerald-50/60' : 'hover:bg-slate-50'} transition">
+              <td class="py-2.5 px-4 text-center">
+                <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleWinnerCheck('${safeName}', this.checked)" class="w-5 h-5 rounded accent-emerald-700 cursor-pointer" />
+              </td>
+              <td class="py-2.5 px-4">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-slate-900">${idx + 1}. ${name}</span>
+                  ${checked ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Sudah Dapat</span>' : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold">Belum</span>'}
+                </div>
+              </td>
+              <td class="py-2.5 px-4">
+                ${checked
+                  ? `<input type="number" min="1" max="99" value="${w.period || 1}" onchange="updateWinnerInline('${safeName}', 'period', this.value)" class="w-20 px-2.5 py-1.5 rounded-xl border border-emerald-300 bg-white text-xs font-extrabold text-emerald-900 focus:ring-2 focus:ring-emerald-600 outline-none" />`
+                  : `<span class="text-xs text-slate-300">-</span>`}
+              </td>
+              <td class="py-2.5 px-4">
+                ${checked
+                  ? `<input type="date" value="${dateVal}" onchange="updateWinnerInline('${safeName}', 'date', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-white text-xs text-slate-700 focus:ring-2 focus:ring-emerald-600 outline-none" />`
+                  : `<span class="text-xs text-slate-300">-</span>`}
+              </td>
+              <td class="py-2.5 px-4">
+                ${checked
+                  ? `<input type="text" value="${locVal}" placeholder="Rumah ${name}" oninput="updateWinnerInline('${safeName}', 'location', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-white text-xs text-emerald-900 font-semibold focus:ring-2 focus:ring-emerald-600 outline-none" />`
+                  : `<span class="text-xs text-slate-300">-</span>`}
+              </td>
+              <td class="py-2.5 px-4 hidden lg:table-cell">
+                ${checked
+                  ? `<input type="text" value="${noteVal}" placeholder="Contoh: Tunai / Transfer" oninput="updateWinnerInline('${safeName}', 'note', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-white text-xs text-slate-700 focus:ring-2 focus:ring-emerald-600 outline-none" />`
+                  : `<span class="text-xs text-slate-300">-</span>`}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      renderWinnersSummaryTable();
+    }
+
+    function openWinnerModal(origIdx = -1, prefillMember = '') {
+      const sel = document.getElementById('wm-member');
+      sel.innerHTML = `<option value="">-- Pilih Nama Anggota --</option>` + MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
+      const w = origIdx >= 0 ? state.winners[origIdx] : null;
+      document.getElementById('winner-modal-title').textContent = w ? 'Edit Penerima Arisan' : 'Tambah Penerima Arisan';
+      document.getElementById('wm-index').value = origIdx;
+      sel.value = w ? w.name : prefillMember;
+      document.getElementById('wm-period').value = w ? (w.period || state.activePeriod) : getNextAvailablePeriod();
+      document.getElementById('wm-date').value = w && w.date ? String(w.date).slice(0, 10) : new Date().toISOString().slice(0, 10);
+      document.getElementById('wm-location').value = w ? (w.location || '') : '';
+      document.getElementById('wm-note').value = w ? (w.note || '') : '';
+      const modal = document.getElementById('winner-modal');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
+    }
+
+    function closeWinnerModal() {
+      const modal = document.getElementById('winner-modal');
+      modal.classList.add('hidden'); modal.classList.remove('flex');
+    }
+
+    document.getElementById('winner-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const idx = Number(document.getElementById('wm-index').value);
+      const name = document.getElementById('wm-member').value;
+      const period = Number(document.getElementById('wm-period').value) || getNextAvailablePeriod();
+      const dateVal = document.getElementById('wm-date').value;
+      const location = document.getElementById('wm-location').value.trim();
+      const note = document.getElementById('wm-note').value.trim();
+
+      if (!name) return showToast('Pilih nama anggota.', 'error');
+
+      const duplicate = state.winners.findIndex((w, i) => w.name === name && i !== idx);
+      if (duplicate >= 0) {
+        return showToast(`${name} sudah ada di daftar penerima arisan.`, 'error');
+      }
+
+      const record = {
+        period,
+        name,
+        date: dateVal ? dateVal + 'T12:00:00.000Z' : new Date().toISOString(),
+        location: location || ('Rumah ' + name),
+        note
+      };
+
+      if (idx >= 0) state.winners[idx] = record;
+      else state.winners.push(record);
+
+      if (period > state.totalPeriods) state.totalPeriods = period;
+      saveState();
+      closeWinnerModal();
+      if (autoSyncPeriodEnabled) {
+        syncActivePeriodFromWinners(false);
+      } else {
+        renderPeriodSelect();
+        renderDrawTab();
+      }
+      renderWinnersTab();
+      showToast(idx >= 0 ? `Data ${name} diperbarui!` : `${name} ditambahkan ke daftar penerima arisan!`);
+    });
+
+    function deleteWinner(origIdx) {
+      const w = state.winners[origIdx];
+      if (!w) return;
+      openConfirm('Hapus dari Daftar', `Hapus Arisan ${w.name} (#${w.period}) dari daftar yang sudah dapat arisan?`, () => {
+        state.winners.splice(origIdx, 1);
+        saveState();
+        if (autoSyncPeriodEnabled) {
+          syncActivePeriodFromWinners(false);
+        } else {
+          renderPeriodSelect();
+          renderDrawTab();
+        }
+        renderWinnersTab();
+        showToast(`${w.name} dihapus dari daftar penerima arisan.`, 'info');
+      });
+    }
+
+    function exportWinnersCSV() {
+      const lines = ['No,Nama Anggota,Urutan Penerima,Tanggal Terima,Di Rumah Siapa / Lokasi,Catatan'];
+      const sorted = (state.winners || []).slice().sort((a, b) => (Number(a.period) || 0) - (Number(b.period) || 0));
+      sorted.forEach((w, i) => {
+        const d = w.date ? formatDateOnly(String(w.date).slice(0, 10)) : '-';
+        const loc = (w.location || ('Rumah ' + w.name)).replace(/"/g, '""');
+        lines.push(`${i + 1},"${w.name}",${w.period || '-'},"${d}","${loc}","${(w.note || '').replace(/"/g, '""')}"`);
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Daftar_Sudah_Dapat_Arisan.csv`;
+      a.click();
+    }
+
+    // ============ TAB KOCOK ARISAN ============
+    function renderDrawTab() {
+      document.getElementById('draw-period-label').textContent = getPeriodDisplayName(state.activePeriod);
+      const won = state.winners.map(w => w.name);
+      const elig = MEMBERS.filter(m => !won.includes(m));
+      document.getElementById('draw-subtext').textContent = `${elig.length} belum menang • ${won.length} sudah menang`;
+      document.getElementById('draw-history-list').innerHTML = state.winners.length
+        ? state.winners.slice().reverse().map(w => `<div class="flex items-center justify-between p-3 rounded-2xl bg-emerald-50 border border-emerald-100"><span class="font-bold text-sm text-slate-900">${w.name}</span><span class="px-2 py-0.5 rounded-full bg-gold-300 text-emerald-950 text-[10px] font-extrabold">Arisan ${w.name}</span></div>`).join('')
+        : `<p class="text-sm text-slate-400 text-center py-6">Belum ada pemenang.</p>`;
+    }
+    function startArisanDraw() {
+      if (isDrawing) return;
+      const won = state.winners.map(w => w.name);
+      const elig = MEMBERS.filter(m => !won.includes(m));
+      if (!elig.length) return showToast('Semua anggota sudah pernah menang!', 'info');
+      isDrawing = true;
+      const disp = document.getElementById('draw-display');
+      let ticks = 0;
+      const iv = setInterval(() => {
+        disp.textContent = elig[Math.floor(Math.random() * elig.length)];
+        if (++ticks >= 22) {
+          clearInterval(iv);
+          const winner = elig[Math.floor(Math.random() * elig.length)];
+          disp.textContent = `🎉 ${winner} 🎉`;
+          state.winners.push({ period: state.activePeriod, name: winner, date: new Date().toISOString(), note: 'Hasil Kocok Arisan' });
+          state.nextArisan.host = winner;
+          saveState(); renderWinnersTab(); renderDrawTab(); renderSettingsTab();
+          showToast(`Pemenang: ${winner} (diset sebagai Tuan Rumah selanjutnya)`);
+          isDrawing = false;
+        }
+      }, 90);
+    }
+    function resetDrawHistory() {
+      openConfirm('Reset Riwayat Pemenang', 'Hapus seluruh riwayat kocok arisan?', () => {
+        state.winners = []; saveState(); document.getElementById('draw-display').textContent = 'Siap Dikocok!'; renderWinnersTab(); renderDrawTab();
+      });
+    }
+
+    // ============ TAB PENGATURAN ============
+    function renderSettingsTab() {
+      document.getElementById('set-arisan-name').value = state.settings.arisanName;
+      document.getElementById('set-amount').value = state.settings.amount;
+      document.getElementById('set-active-period').value = state.activePeriod;
+      document.getElementById('set-period-label').value = state.settings.periodLabel || '';
+      document.getElementById('set-period-freq').value = state.settings.periodFrequency || 'Bulanan';
+      document.getElementById('set-period-start').value = state.settings.periodStart || '';
+      document.getElementById('set-period-due').value = state.settings.periodDue || '';
+      const hostSel = document.getElementById('next-host');
+      hostSel.innerHTML = `<option value="">-- Belum Ditentukan --</option>` + MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
+      document.getElementById('next-datetime').value = state.nextArisan.datetime || '';
+      document.getElementById('next-location').value = state.nextArisan.location || '';
+      hostSel.value = state.nextArisan.host || '';
+      document.getElementById('next-note').value = state.nextArisan.note || '';
+    }
+    document.getElementById('settings-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.settings.arisanName = document.getElementById('set-arisan-name').value.trim();
+      state.settings.amount = Number(document.getElementById('set-amount').value) || 200000;
+      const np = Number(document.getElementById('set-active-period').value) || 1;
+      state.activePeriod = np; if (np > state.totalPeriods) state.totalPeriods = np;
+      state.settings.periodLabel = document.getElementById('set-period-label').value.trim();
+      state.settings.periodFrequency = document.getElementById('set-period-freq').value;
+      state.settings.periodStart = document.getElementById('set-period-start').value;
+      state.settings.periodDue = document.getElementById('set-period-due').value;
+      saveState(); renderAllAdmin(); showToast('Pengaturan & periode disimpan!');
+    });
+    document.getElementById('next-arisan-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.nextArisan = {
+        datetime: document.getElementById('next-datetime').value,
+        location: document.getElementById('next-location').value.trim(),
+        host: document.getElementById('next-host').value,
+        note: document.getElementById('next-note').value.trim()
+      };
+      saveState(); showToast('Penetapan arisan selanjutnya disimpan!');
+    });
+    document.getElementById('password-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (document.getElementById('pwd-current').value !== state.settings.adminPass) return showToast('Password saat ini salah.', 'error');
+      state.settings.adminPass = document.getElementById('pwd-new').value;
+      saveState(); document.getElementById('pwd-current').value = ''; document.getElementById('pwd-new').value = '';
+      showToast('Password admin diperbarui!');
+    });
+    function confirmResetAllData() {
+      openConfirm('Reset Semua Data', 'Hapus seluruh data dan kembalikan ke pengaturan awal?', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        renderAllAdmin(); showToast('Semua data direset.', 'info');
+      });
+    }
+
+    // ============ INIT ============
+    (function init() {
+      syncBranding();
+      const params = new URLSearchParams(window.location.search);
+      const anggota = params.get('anggota') || params.get('bayar') || '';
+      if (params.get('mode') === 'upload' || params.get('mode') === 'transfer' || params.get('bayar')) {
+        const putaran = params.get('putaran') ? Number(params.get('putaran')) : state.activePeriod;
+        openMemberTransferView(anggota, putaran);
+      } else {
+        showPublicView();
+      }
+    })();
+  </script>
+</body>
+</html>
